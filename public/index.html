@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Email → Calendar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f2ed;
+      --surface: #fffefb;
+      --border: #d9d4cb;
+      --border-soft: #e8e3db;
+      --text: #1c1a16;
+      --text-muted: #7a7368;
+      --text-hint: #b0a898;
+      --accent: #2d5a3d;
+      --accent-hover: #1e3d2a;
+      --accent-light: #e8f2eb;
+      --accent-border: #c8dece;
+      --accent-text: #1e3d2a;
+      --danger-bg: #fdf1f0;
+      --danger-border: #f0c8c5;
+      --danger-text: #8b2b25;
+      --radius: 10px;
+      --radius-lg: 14px;
+    }
+
+    body {
+      font-family: 'Lora', Georgia, serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2.5rem 1rem 5rem;
+    }
+
+    header {
+      max-width: 680px;
+      margin: 0 auto 2.5rem;
+      text-align: center;
+    }
+
+    .logo-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 52px;
+      height: 52px;
+      border: 1.5px solid var(--border);
+      border-radius: 50%;
+      margin-bottom: 1rem;
+      font-size: 24px;
+      background: var(--surface);
+    }
+
+    h1 {
+      font-size: 1.85rem;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.4rem;
+    }
+
+    .subtitle {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .card {
+      max-width: 680px;
+      margin: 0 auto 1.25rem;
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 1.75rem;
+    }
+
+    .section-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.67rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-hint);
+      margin-bottom: 0.9rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.77rem;
+      font-weight: 500;
+      border-radius: var(--radius);
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: var(--bg); }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-sm { padding: 6px 14px; font-size: 0.72rem; }
+
+    textarea#emailInput {
+      width: 100%;
+      min-height: 210px;
+      resize: vertical;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.79rem;
+      line-height: 1.65;
+      padding: 1rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg);
+      color: var(--text);
+      transition: border-color 0.15s;
+    }
+
+    textarea#emailInput:focus { outline: none; border-color: var(--accent); }
+
+    .row-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .example-link {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--accent);
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      background: none;
+      border: none;
+      padding: 0;
+    }
+
+    .example-link:hover { opacity: 0.7; }
+
+    .status-bar {
+      max-width: 680px;
+      margin: 0 auto 1.25rem;
+      padding: 0.85rem 1.25rem;
+      border-radius: var(--radius);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.78rem;
+      display: none;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-bar.loading {
+      display: flex;
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      color: var(--text-muted);
+    }
+
+    .status-bar.error {
+      display: flex;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid var(--border);
+      border-top-color: var(--text-muted);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+    .field-grid.full { grid-template-columns: 1fr; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+
+    .field label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.64rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--text-hint);
+    }
+
+    .field input,
+    .field textarea.sm {
+      width: 100%;
+      padding: 9px 12px;
+      font-family: 'Lora', serif;
+      font-size: 0.88rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg);
+      color: var(--text);
+      transition: border-color 0.15s;
+    }
+
+    .field input:focus, .field textarea.sm:focus { outline: none; border-color: var(--accent); }
+    .field input[readonly] { color: var(--text-muted); cursor: default; }
+
+    .field textarea.sm {
+      min-height: 76px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+
+    .divider { border: none; border-top: 1px solid var(--border-soft); margin: 1.5rem 0; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--accent-light);
+      border: 1px solid var(--accent-border);
+      border-radius: 99px;
+      padding: 4px 12px 4px 6px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.71rem;
+      color: var(--accent-text);
+    }
+
+    .chip-av {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.58rem; font-weight: 500; flex-shrink: 0;
+    }
+
+    .cal-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+    .cal-note { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: var(--text-hint); margin-top: 10px; }
+
+    .back-btn-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; }
+
+    #step2 { display: none; }
+
+    footer {
+      max-width: 680px;
+      margin: 2rem auto 0;
+      text-align: center;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.68rem;
+      color: var(--text-hint);
+      line-height: 1.8;
+    }
+
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 540px) {
+      .field-grid { grid-template-columns: 1fr; }
+      h1 { font-size: 1.4rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo-mark">✉</div>
+    <h1>Email → Calendar</h1>
+    <p class="subtitle">Paste an invite. Get a calendar event.</p>
+  </header>
+
+  <div id="step1" class="card">
+    <p class="section-label">Paste your invite email</p>
+    <textarea id="emailInput" placeholder="Paste the full text of your event invite here…
+
+Example:
+Subject: Team Kickoff — Q2 Planning
+From: sarah@company.com
+
+Hi everyone,
+
+You're invited to our Q2 Planning Kickoff on Thursday, April 3rd from 2:00–3:30 PM EST.
+Location: Main Conference Room, Building A
+Zoom: https://zoom.us/j/123456789
+
+Agenda: Review Q1, set Q2 priorities, assign owners.
+RSVP by April 1st.
+
+Best, Sarah"></textarea>
+    <div class="row-actions">
+      <button class="example-link" onclick="loadExample()">Load example →</button>
+      <button class="btn btn-primary" onclick="parseEmail()">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M2 8h12M10 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Parse invite
+      </button>
+    </div>
+  </div>
+
+  <div id="statusArea" class="status-bar"></div>
+
+  <div id="step2" class="card">
+    <div class="back-btn-row">
+      <p class="section-label" style="margin:0;">Extracted event details</p>
+      <button class="btn btn-sm" onclick="resetAll()">← Back</button>
+    </div>
+
+    <div class="field-grid full">
+      <div class="field">
+        <label>Event title</label>
+        <input type="text" id="f_title" />
+      </div>
+    </div>
+
+    <div class="field-grid">
+      <div class="field">
+        <label>Date</label>
+        <input type="date" id="f_date" oninput="updateCalc()" />
+      </div>
+      <div class="field">
+        <label>Day of week</label>
+        <input type="text" id="f_dow" readonly />
+      </div>
+    </div>
+
+    <div class="field-grid">
+      <div class="field">
+        <label>Start time</label>
+        <input type="time" id="f_start" oninput="updateCalc()" />
+      </div>
+      <div class="field">
+        <label>End time</label>
+        <input type="time" id="f_end" oninput="updateCalc()" />
+      </div>
+    </div>
+
+    <div class="field-grid">
+      <div class="field">
+        <label>Timezone</label>
+        <input type="text" id="f_tz" />
+      </div>
+      <div class="field">
+        <label>Duration</label>
+        <input type="text" id="f_dur" readonly />
+      </div>
+    </div>
+
+    <div class="field-grid full">
+      <div class="field">
+        <label>Location / link</label>
+        <input type="text" id="f_location" />
+      </div>
+    </div>
+
+    <div class="field-grid full">
+      <div class="field">
+        <label>Description</label>
+        <textarea class="sm" id="f_desc"></textarea>
+      </div>
+    </div>
+
+    <div id="attendee_section" style="display:none;">
+      <hr class="divider" />
+      <p class="section-label">Attendees</p>
+      <div class="chips" id="chips_wrap"></div>
+    </div>
+
+    <div id="rsvp_section" style="display:none;">
+      <hr class="divider" />
+      <div class="field-grid">
+        <div class="field">
+          <label>RSVP deadline</label>
+          <input type="text" id="f_rsvp" />
+        </div>
+        <div class="field">
+          <label>Organizer</label>
+          <input type="text" id="f_organizer" />
+        </div>
+      </div>
+    </div>
+
+    <hr class="divider" />
+    <p class="section-label">Add to calendar</p>
+    <div class="cal-btns">
+      <button class="btn btn-primary" onclick="addToGoogle()">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.2"/><path d="M2 6h12M6 2v2M10 2v2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        Google Calendar
+      </button>
+      <button class="btn" onclick="downloadICS()">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M8 2v8M5 7l3 3 3-3M2 12h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Download .ics
+      </button>
+      <button class="btn" onclick="addToOutlook()">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.2"/><path d="M2 6h12M6 2v2M10 2v2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        Outlook
+      </button>
+    </div>
+    <p class="cal-note">Edit any field above before exporting.</p>
+  </div>
+
+  <footer>
+    Powered by <a href="https://claude.ai" target="_blank">Claude</a> &middot; No account or API key required
+  </footer>
+
+  <script>
+    const EXAMPLE = `Subject: Team Kickoff — Q2 Planning Session
+From: sarah.kim@acmecorp.com
+To: team@acmecorp.com, j.patel@acmecorp.com, m.chen@acmecorp.com
+
+Hi team,
+
+You're invited to our Q2 Planning Kickoff on Thursday, April 3rd from 2:00 PM to 3:30 PM EST.
+
+Location: Main Conference Room, Building A, 3rd Floor
+Zoom: https://zoom.us/j/98765432100
+
+Agenda:
+- Review Q1 results and OKRs
+- Set Q2 priorities and roadmap
+- Assign owners and deadlines
+
+Please RSVP by April 1st.
+
+Best,
+Sarah Kim
+Head of Product`;
+
+    function loadExample() {
+      document.getElementById('emailInput').value = EXAMPLE;
+    }
+
+    async function parseEmail() {
+      const emailText = document.getElementById('emailInput').value.trim();
+      if (!emailText) { alert('Please paste an email first.'); return; }
+
+      const statusArea = document.getElementById('statusArea');
+      statusArea.className = 'status-bar loading';
+      statusArea.innerHTML = '<div class="spinner"></div>Parsing with Claude…';
+      statusArea.style.display = 'flex';
+      document.getElementById('step2').style.display = 'none';
+
+      try {
+        const resp = await fetch('/api/parse', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ emailText }),
+        });
+
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || `Error ${resp.status}`);
+
+        statusArea.style.display = 'none';
+        populateForm(data);
+        document.getElementById('step2').style.display = 'block';
+        document.getElementById('step2').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (e) {
+        statusArea.className = 'status-bar error';
+        statusArea.innerHTML = `Error: ${e.message || 'Could not parse the email. Please try again.'}`;
+      }
+    }
+
+    function populateForm(p) {
+      document.getElementById('f_title').value = p.title || '';
+      document.getElementById('f_date').value = p.date_iso || '';
+      document.getElementById('f_start').value = p.start_time || '';
+      document.getElementById('f_end').value = p.end_time || '';
+      document.getElementById('f_tz').value = p.timezone || '';
+      document.getElementById('f_location').value = p.location || '';
+      document.getElementById('f_desc').value = p.description || '';
+      document.getElementById('f_organizer').value = p.organizer || '';
+      document.getElementById('f_rsvp').value = p.rsvp_deadline || '';
+      updateCalc();
+
+      const attendees = p.attendees || [];
+      document.getElementById('attendee_section').style.display = attendees.length ? 'block' : 'none';
+      document.getElementById('chips_wrap').innerHTML = attendees.map(a => {
+        const label = a.name || a.email || '';
+        const initials = label.split(/[\s@]/)[0].slice(0, 2).toUpperCase();
+        return `<div class="chip"><div class="chip-av">${initials}</div>${a.name || a.email}</div>`;
+      }).join('');
+
+      document.getElementById('rsvp_section').style.display =
+        (p.rsvp_deadline || p.organizer) ? 'block' : 'none';
+    }
+
+    function updateCalc() {
+      const d = document.getElementById('f_date').value;
+      const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+      document.getElementById('f_dow').value = d ? days[new Date(d + 'T12:00:00').getDay()] : '';
+      const s = document.getElementById('f_start').value;
+      const e = document.getElementById('f_end').value;
+      if (s && e) {
+        const [sh,sm] = s.split(':').map(Number);
+        const [eh,em] = e.split(':').map(Number);
+        let mins = (eh*60+em)-(sh*60+sm);
+        if (mins <= 0) mins += 1440;
+        const h = Math.floor(mins/60), m = mins%60;
+        document.getElementById('f_dur').value = h ? (m ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
+      } else {
+        document.getElementById('f_dur').value = '';
+      }
+    }
+
+    function getFormValues() {
+      return {
+        title: document.getElementById('f_title').value,
+        date: document.getElementById('f_date').value,
+        start: document.getElementById('f_start').value,
+        end: document.getElementById('f_end').value,
+        location: document.getElementById('f_location').value,
+        desc: document.getElementById('f_desc').value,
+      };
+    }
+
+    function toGCalDT(date, time) {
+      return date && time ? date.replace(/-/g,'') + 'T' + time.replace(':','') + '00' : '';
+    }
+
+    function addToGoogle() {
+      const v = getFormValues();
+      const params = new URLSearchParams({
+        text: v.title || 'Event',
+        dates: toGCalDT(v.date, v.start) + '/' + toGCalDT(v.date, v.end),
+        location: v.location || '',
+        details: v.desc || '',
+      });
+      window.open('https://calendar.google.com/calendar/render?action=TEMPLATE&' + params, '_blank');
+    }
+
+    function addToOutlook() {
+      const v = getFormValues();
+      const toISO = (d,t) => d&&t ? `${d}T${t}:00` : '';
+      const params = new URLSearchParams({
+        path: '/calendar/action/compose', rru: 'addevent',
+        subject: v.title || 'Event',
+        startdt: toISO(v.date, v.start),
+        enddt: toISO(v.date, v.end),
+        location: v.location || '',
+        body: v.desc || '',
+      });
+      window.open('https://outlook.live.com/calendar/0/deeplink/compose?' + params, '_blank');
+    }
+
+    function downloadICS() {
+      const v = getFormValues();
+      const s = v.date && v.start ? v.date.replace(/-/g,'')+'T'+v.start.replace(':','')+'00' : '';
+      const e = v.date && v.end ? v.date.replace(/-/g,'')+'T'+v.end.replace(':','')+'00' : s;
+      const ics = [
+        'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Email to Calendar//EN',
+        'BEGIN:VEVENT',
+        `UID:${Date.now()}@emailtocalendar`,
+        `DTSTAMP:${new Date().toISOString().replace(/[-:.]/g,'').slice(0,15)}Z`,
+        s ? `DTSTART:${s}` : '',
+        e ? `DTEND:${e}` : '',
+        `SUMMARY:${v.title || 'Event'}`,
+        v.location ? `LOCATION:${v.location}` : '',
+        v.desc ? `DESCRIPTION:${v.desc.replace(/\n/g,'\\n')}` : '',
+        'END:VEVENT','END:VCALENDAR',
+      ].filter(Boolean).join('\r\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));
+      a.download = (v.title||'event').replace(/\s+/g,'_').slice(0,40)+'.ics';
+      a.click();
+    }
+
+    function resetAll() {
+      document.getElementById('step2').style.display = 'none';
+      document.getElementById('statusArea').style.display = 'none';
+      document.getElementById('attendee_section').style.display = 'none';
+      document.getElementById('rsvp_section').style.display = 'none';
+    }
+  </script>
+</body>
+</html>
